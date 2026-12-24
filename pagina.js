@@ -141,6 +141,7 @@
   /* ── Cupos y pedido ── */
   for (let i = 0; i < CUPOS_TOTAL; i++) $('#cupos').append(crear('span', i < CUPOS_LIBRES ? 'cupo' : 'cupo usado', i < CUPOS_LIBRES ? 'Libre' : 'Tomado'));
   $('#cupos').setAttribute('aria-label', `Quedan ${CUPOS_LIBRES} de ${CUPOS_TOTAL} cupos`);
+  document.querySelectorAll('[data-wa]').forEach((a) => { a.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(a.dataset.wa)}`; a.target = '_blank'; a.rel = 'noopener'; });
   $('#form').addEventListener('submit', (e) => {
     e.preventDefault(); const d = new FormData(e.target), dis = d.get('distinto').trim();
     const m = `Hola, quiero un video de Relato Estudio.\nNegocio: ${d.get('nombre').trim()}\nRubro y ciudad: ${d.get('rubro').trim()}` + (dis ? `\nLo que me hace distinto: ${dis}` : '');
