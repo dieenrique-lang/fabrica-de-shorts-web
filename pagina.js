@@ -1,7 +1,7 @@
 {
   // ▼ Cupos gratis que quedan: cambiar este número cada vez que se entregue uno.
-  const CUPOS_LIBRES = 5, CUPOS_TOTAL = 5;
-  const WHATSAPP = '56981939650';
+  const CUPOS_LIBRES = 3, CUPOS_TOTAL = 3;
+  const WHATSAPP = '56972127366';
 
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,6 +23,9 @@
   /* ── El viaje ── */
   const viaje = $('#viaje'), esc = $('.escenario'), cine = $('#cine'), fondo = $('#fondo'), celu = $('#celu'), remate = $('#remate'), intro = $('#intro'), baja = $('#baja');
   let actual = 0;
+  // En celulares y tablets basta un deslizamiento: el recorrido avanza solo hasta el video y recién ahí la página sigue bajando. En computador avanza con la rueda.
+  const DURA = 8000, solo = !quieto && matchMedia('(hover: none) and (pointer: coarse)').matches; let fase = 0, hecho = 0, espera = 0; // fase: 0 inicio, 1 viajando, 2 llegó al video
+  if (solo) document.documentElement.classList.add('solo');
   const palabras = (f) => { const w = f.textContent.split(' '); f.textContent = ''; w.forEach((x) => f.append(crear('span', '', x), ' ')); return { f, de: +f.dataset.de, a: +f.dataset.a, w: [...f.children] }; }, frases = $$('.viaje .frase').map(palabras);
   const dice = (w, x) => { const j = Math.floor(x * w.length); if (w.j === j) return; w.j = j; w.forEach((e, i) => { e.className = i < j ? 'dicha' : i === j ? 'ya' : ''; }); };
   // Secuencia de cuadros que avanza con la página. cuadros.js los baja y los abre en un hilo aparte; aquí solo se dibujan. Mantiene abiertos los cercanos: así el celular no se queda sin memoria.
@@ -40,6 +43,7 @@
     S.soltar = () => { if (centro < 0) return; mapas.forEach((b) => b.close()); mapas.clear(); centro = -1; manda({ t: 'suelta' }); };
     S.cargar = (m) => { if (m === S.modo) return; S.soltar(); S.modo = m; S.ultimo = -1; pide(); };
     S.tam = (w, h) => { const d = Math.min(devicePixelRatio || 1, 1.5), W = Math.round(w * d), H = Math.round(h * d); if (lienzo.width !== W || lienzo.height !== H) { lienzo.width = W; lienzo.height = H; S.ultimo = -1; } };
+    S.lista = (u) => S.ultimo >= 0 && Math.abs(S.ultimo - u * (N[S.modo] - 1)) <= 8;
     S.pinta = (u) => {
       const c = Math.round(u * (N[S.modo] - 1)); if (!(c >= 0)) return;
       if (c !== centro) { if (centro >= 0) dir = c > centro ? 1 : -1; centro = c; for (const [i, b] of mapas) if (lejos(i)) { b.close(); mapas.delete(i); } manda({ t: 'mira', c, dir }); }
@@ -82,21 +86,44 @@
     const f = p > 0.86; remata.f.style.visibility = f ? 'visible' : 'hidden'; if (f) dice(remata.w, ln(0.86, 0.94, p)); // 4: el video
     pasos.forEach((e, i) => { e.style.setProperty('--p', ln(L[i], L[i + 1], p)); e.classList.toggle('ahora', p >= L[i] && (p < L[i + 1] || i === 3)); });
   }
-  baja.onclick = () => scrollTo({ top: vh });
+  baja.onclick = () => { if (solo) partir(); else scrollTo({ top: vh }); };
   sigue.onclick = () => { const p = avance(obra, fija), y = scrollY + obra.getBoundingClientRect().top, meta = [0.225, 0.46, 0.835, 0.97].find((x) => x > p + 0.01); scrollTo({ top: meta ? y + meta * (obra.offsetHeight - fija.offsetHeight) : y + obra.offsetHeight - 60 }); };
   new IntersectionObserver((e, o) => { if (e[0].isIntersecting && !quieto) { armado.espera = true; medir(); seguir(); o.disconnect(); } }, { rootMargin: '250% 0px' }).observe(obra);
   const avance = (e, pega) => { const r = e.getBoundingClientRect(); return cl(-r.top / (r.height - pega.offsetHeight)); };
   const nav = $('.nav'); let corre = false, suave = 0, antes = 0;
   function tic(ya) {
     corre = false; const dt = Math.min(50, Math.max(8, ya - antes)); antes = ya; // mismo ritmo a 30, 60 o 120 cuadros por segundo
-    const meta = avance(viaje, esc); actual += (meta - actual) * (1 - Math.exp(-dt / 90)); if (Math.abs(meta - actual) < 0.0004) actual = meta;
+    const r = viaje.getBoundingClientRect(); if (solo) viajar(dt, r);
+    const meta = solo ? actual : avance(viaje, esc); actual += (meta - actual) * (1 - Math.exp(-dt / 90)); if (Math.abs(meta - actual) < 0.0004) actual = meta;
     const meta2 = avance(obra, fija); suave += (meta2 - suave) * (1 - Math.exp(-dt / 75)); if (Math.abs(meta2 - suave) < 0.0004) suave = meta2;
-    const r = viaje.getBoundingClientRect(); nav.classList.toggle('solida', r.bottom < vh - 1); if (quieto) return;
+    nav.classList.toggle('solida', r.bottom < vh - 1); if (quieto) return;
     if (r.bottom > -vh) escena(actual); else recorrido.soltar();
     const q = obra.getBoundingClientRect(); if (q.top < vh * 1.5 && q.bottom > -vh) construir(suave); else armado.soltar();
-    if (actual !== meta || suave !== meta2) seguir();
+    if (actual !== meta || suave !== meta2 || fase === 1) seguir();
   }
   const seguir = () => { if (!corre) { corre = true; requestAnimationFrame(tic); } };
+
+  /* ── Celular: un solo deslizamiento recorre todo ── */
+  const partir = () => { if (fase) return; fase = 1; hecho = espera = 0; antes = performance.now(); seguir(); };
+  function viajar(dt, r) {
+    if (fase !== 1) return;
+    if (r.bottom <= 0) { fase = 2; actual = 1; return; } // se fue a otra sección con un botón
+    // Con internet lento espera a que lleguen las imágenes, pero nunca más de 4 segundos en total
+    if (espera < 4000 && !recorrido.lista(ln(0, 0.80, actual))) { espera += dt; return; }
+    hecho = Math.min(1, hecho + dt / DURA); actual = hecho; if (hecho === 1) fase = 2;
+  }
+  if (solo) {
+    let y0 = 0, tomado = false;
+    addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; tomado = false; }, { passive: true });
+    addEventListener('touchmove', (e) => {
+      if (e.touches.length > 1 || !e.cancelable) return;
+      const sube = y0 - e.touches[0].clientY; // dedo hacia arriba = bajar por la página
+      if (!tomado && (fase === 2 || scrollY > 1 || (fase === 0 && sube < -3))) return;
+      tomado = true; e.preventDefault(); if (sube > 8) partir();
+    }, { passive: false });
+    addEventListener('wheel', (e) => { if (fase === 2 || scrollY > 1 || e.ctrlKey || (fase === 0 && e.deltaY <= 0)) return; e.preventDefault(); partir(); }, { passive: false });
+    $('.logo').addEventListener('click', () => { fase = 0; actual = 0; seguir(); }); // vuelve a la portada
+  }
 
   /* ── Videos y momentos ── */
   const vh1 = $('#v-huincha'), vids = [vh1, ...$$('.marco video')];
@@ -142,13 +169,19 @@
   for (let i = 0; i < CUPOS_TOTAL; i++) $('#cupos').append(crear('span', i < CUPOS_LIBRES ? 'cupo' : 'cupo usado', i < CUPOS_LIBRES ? 'Libre' : 'Tomado'));
   $('#cupos').setAttribute('aria-label', `Quedan ${CUPOS_LIBRES} de ${CUPOS_TOTAL} cupos`);
   document.querySelectorAll('[data-wa]').forEach((a) => { a.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(a.dataset.wa)}`; a.target = '_blank'; a.rel = 'noopener'; });
+  // El mensaje se va escribiendo a la vista mientras se completa el formulario (en computador)
+  const previo = $('#previo'), escribe = () => {
+    previo.textContent = 'Hola, quiero un video de Relato Estudio.';
+    [['Negocio', '#f-nombre', 'el nombre de tu negocio'], ['Rubro y ciudad', '#f-rubro', 'qué vendes y dónde'], ['Lo que me hace distinto', '#f-distinto', 'eso que nadie más tiene']].forEach(([t, id, falta]) => { const v = $(id).value.trim(); previo.append(crear('br'), `${t}: `, crear('span', v ? '' : 'falta', v || falta)); });
+  };
+  $('#form').addEventListener('input', escribe); $('#llevar').addEventListener('click', escribe); escribe();
   $('#form').addEventListener('submit', (e) => {
     e.preventDefault(); const d = new FormData(e.target), dis = d.get('distinto').trim();
     const m = `Hola, quiero un video de Relato Estudio.\nNegocio: ${d.get('nombre').trim()}\nRubro y ciudad: ${d.get('rubro').trim()}` + (dis ? `\nLo que me hace distinto: ${dis}` : '');
     window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(m)}`, '_blank', 'noopener');
   });
 
-  medir(); actual = avance(viaje, esc); seguir();
+  medir(); actual = solo ? 0 : avance(viaje, esc); seguir();
   addEventListener('scroll', seguir, { passive: true }); let ancho = innerWidth; addEventListener('resize', () => { if (innerWidth === ancho && innerWidth < 1000 && innerHeight <= esc.clientHeight + 1 && Math.abs(innerHeight - esc.clientHeight) < 160) return; ancho = innerWidth; medir(); seguir(); });
   if (document.fonts) document.fonts.ready.then(() => { medir(); seguir(); });
 }
