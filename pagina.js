@@ -171,13 +171,13 @@
   document.querySelectorAll('[data-wa]').forEach((a) => { a.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(a.dataset.wa)}`; a.target = '_blank'; a.rel = 'noopener'; });
   // El mensaje se va escribiendo a la vista mientras se completa el formulario (en computador)
   const previo = $('#previo'), escribe = () => {
-    previo.textContent = 'Hola, quiero un video de Relato Estudio.';
+    previo.textContent = 'Hola, quiero un video de Letrero Vivo.';
     [['Negocio', '#f-nombre', 'el nombre de tu negocio'], ['Rubro y ciudad', '#f-rubro', 'qué vendes y dónde'], ['Lo que me hace distinto', '#f-distinto', 'eso que nadie más tiene']].forEach(([t, id, falta]) => { const v = $(id).value.trim(); previo.append(crear('br'), `${t}: `, crear('span', v ? '' : 'falta', v || falta)); });
   };
   $('#form').addEventListener('input', escribe); $('#llevar').addEventListener('click', escribe); escribe();
   $('#form').addEventListener('submit', (e) => {
     e.preventDefault(); const d = new FormData(e.target), dis = d.get('distinto').trim();
-    const m = `Hola, quiero un video de Relato Estudio.\nNegocio: ${d.get('nombre').trim()}\nRubro y ciudad: ${d.get('rubro').trim()}` + (dis ? `\nLo que me hace distinto: ${dis}` : '');
+    const m = `Hola, quiero un video de Letrero Vivo.\nNegocio: ${d.get('nombre').trim()}\nRubro y ciudad: ${d.get('rubro').trim()}` + (dis ? `\nLo que me hace distinto: ${dis}` : '');
     window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(m)}`, '_blank', 'noopener');
   });
 
