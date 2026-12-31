@@ -1,6 +1,6 @@
 {
   // ▼ Cupos gratis que quedan: cambiar este número cada vez que se entregue uno.
-  const CUPOS_LIBRES = 3, CUPOS_TOTAL = 3;
+  const CUPOS_LIBRES = 2, CUPOS_TOTAL = 3; // 1 tomado: Exotic Coffee of Loja (31-12-2026)
   const WHATSAPP = '56972127366';
 
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -54,6 +54,15 @@
     return S;
   };
   const recorrido = secuencia($('#lienzo'), 'recorrido', { h: 160, v: 180 }), armado = secuencia($('#armado'), 'armado', { h: 112, v: 112 });
+  // Celular: el recorrido es un video de verdad (recorrido/v.mp4 y h.mp4, 60 cuadros por segundo). Las imágenes sueltas quedan de respaldo por si el teléfono no deja reproducirlo (ahorro de batería).
+  const TRAMO = 0.80, peli = solo ? crear('video') : null; let conPeli = !!peli, quierePeli = false, exige = false, junta = false;
+  const sinPeli = () => { if (!conPeli) return; conPeli = false; peli.remove(); medir(); seguir(); };
+  const arranca = () => { quierePeli = junta = false; peli.play().catch((e) => { if (e.name === 'NotAllowedError') quierePeli = true; else if (e.name !== 'AbortError') sinPeli(); }); };
+  if (peli) {
+    Object.assign(peli, { muted: true, defaultMuted: true, playsInline: true, preload: 'auto', disableRemotePlayback: true }); for (const a of ['muted', 'playsinline']) peli.setAttribute(a, ''); peli.setAttribute('aria-hidden', 'true'); peli.tabIndex = -1;
+    peli.addEventListener('error', sinPeli); document.addEventListener('visibilitychange', () => { if (!document.hidden && conPeli && fase === 1 && !junta && hecho < TRAMO) arranca(); }); $('#lienzo').after(peli);
+  }
+  const pelicula = (m) => { if (peli.dataset.m === m) return; const t = peli.currentTime; peli.dataset.m = m; peli.src = `recorrido/${m}.mp4`; if (t) peli.addEventListener('loadedmetadata', () => { peli.currentTime = Math.min(t, peli.duration - 0.02); }, { once: true }); if (fase === 1) arranca(); else if (!fase) peli.play().then(() => { if (fase !== 1 || junta) peli.pause(); }).catch((e) => { exige = e.name === 'NotAllowedError'; }); }; // el iPhone solo baja el video si se le pide reproducir: parte y se detiene al instante
   let vw = 0, vh = 0, F = {}; const corta = crear('i', 'corta'); esc.append(corta); // mide la pantalla con la barra a la vista
   function medir() {
     // Safari esconde su barra al bajar y la pantalla crece: la escena siempre la llena completa
@@ -62,12 +71,12 @@
     const hp = alto ? Math.min(vs - 90 - remate.offsetHeight - 50, vs * 0.56) : Math.min(vs - 120, 860), w = hp * 9 / 16, x = alto ? vw / 2 : Math.max(vw * 0.27, w / 2 + 30), y = alto ? 82 + hp / 2 : 84 + (vs - 84) / 2 - 8;
     F = { hp, w, x, y, sube: alto ? (vh - vs) * 0.6 : 0, k: Math.max(hp / vh, w / vw) };
     if (!quieto) Object.assign(celu.style, { left: x - w / 2 + 'px', top: y - hp / 2 + 'px', width: w + 'px', height: hp + 'px' });
-    if (!quieto) { recorrido.cargar(alto ? 'v' : 'h'); if (armado.espera) armado.cargar(set.clientWidth / set.clientHeight < 1 ? 'v' : 'h'); }
+    if (!quieto) { if (conPeli) pelicula(alto ? 'v' : 'h'); else recorrido.cargar(alto ? 'v' : 'h'); if (armado.espera) armado.cargar(set.clientWidth / set.clientHeight < 1 ? 'v' : 'h'); }
   }
   function escena(p) {
-    recorrido.pinta(ln(0, 0.80, p));
+    if (!conPeli) recorrido.pinta(ln(0, TRAMO, p));
     const s = ss(0.775, 0.875, p), k = 1 + (F.k - 1) * s, ix = Math.max(0, (vw - F.w / F.k) / 2) * s, iy = Math.max(0, (vh - F.hp / F.k) / 2) * s;
-    cine.style.transform = s ? `translate(${(F.x - vw / 2) * s}px,${(F.y - vh / 2) * s}px) scale(${k})` : p < 0.045 && F.sube ? `translateY(${-F.sube * (1 - ss(0, 0.045, p))}px)` : ''; fondo.style.visibility = s ? 'visible' : 'hidden'; if (s) fondo.style.transform = `scale(${1.22 - 0.22 * ss(0.775, 0.97, p)})`; // al inicio el letrero queda sobre el texto aunque la barra del celular esté a la vista
+    cine.style.transform = s ? `translate(${(F.x - vw / 2) * s}px,${(F.y - vh / 2) * s}px) scale(${k})` : p < 0.045 && F.sube ? `translateY(${-F.sube * (1 - ss(0, 0.045, p))}px)` : ''; fondo.style.visibility = s || solo ? 'visible' : 'hidden'; if (s || solo) fondo.style.transform = `scale(${1.22 - 0.22 * ss(0.775, 0.97, p)})`; // al inicio el letrero queda sobre el texto aunque la barra del celular esté a la vista
     cine.style.clipPath = s ? `inset(${iy}px ${ix}px round ${28 / k * s}px)` : '';
     const o = 1 - ss(0.02, 0.09, p); intro.style.opacity = baja.style.opacity = o; intro.style.visibility = baja.style.visibility = o ? 'visible' : 'hidden';
     for (const { f, de, a, w } of frases) { const v = p > de && p < a; f.style.visibility = v ? 'visible' : 'hidden'; if (v) dice(w, ln(de, de + (a - de) * 0.72, p)); }
@@ -104,12 +113,20 @@
   const seguir = () => { if (!corre) { corre = true; requestAnimationFrame(tic); } };
 
   /* ── Celular: un solo deslizamiento recorre todo ── */
-  const partir = () => { if (fase) return; fase = 1; hecho = espera = 0; antes = performance.now(); seguir(); };
+  const partir = () => { if (fase) return; fase = 1; hecho = espera = 0; antes = performance.now(); if (conPeli) { junta = !exige; if (!junta) arranca(); } seguir(); };
   function viajar(dt, r) {
     if (fase !== 1) return;
-    if (r.bottom <= 0) { fase = 2; actual = 1; return; } // se fue a otra sección con un botón
+    if (r.bottom <= 0) { fase = 2; actual = 1; if (conPeli) peli.pause(); return; } // se fue a otra sección con un botón
+    if (conPeli && hecho < TRAMO && !peli.ended) {
+      // Con internet lento junta video antes de partir (máx. 3 segundos), para no detenerse a cada rato
+      if (junta) { if (espera < 3000 && peli.readyState < 4 && peli.networkState === 2) { espera += dt; return; } arranca(); }
+      // El video manda: los textos siguen su reloj y, si se detiene a cargar, esperan con él (nunca más de 6 segundos en total)
+      if (espera < 6000 && (peli.paused || peli.readyState < 3)) { espera += dt; return; }
+      const v = peli.duration ? peli.currentTime / peli.duration * TRAMO : hecho;
+      hecho = Math.min(TRAMO, Math.max(hecho, hecho + dt / DURA + (espera < 6000 ? (v - hecho) * 0.08 : 0))); actual = hecho; return;
+    }
     // Con internet lento espera a que lleguen las imágenes, pero nunca más de 4 segundos en total
-    if (espera < 4000 && !recorrido.lista(ln(0, 0.80, actual))) { espera += dt; return; }
+    if (espera < 4000 && !conPeli && !recorrido.lista(ln(0, TRAMO, actual))) { espera += dt; return; }
     hecho = Math.min(1, hecho + dt / DURA); actual = hecho; if (hecho === 1) fase = 2;
   }
   if (solo) {
@@ -121,8 +138,9 @@
       if (!tomado && (fase === 2 || scrollY > 1 || (fase === 0 && sube < -3))) return;
       tomado = true; e.preventDefault(); if (sube > 8) partir();
     }, { passive: false });
+    addEventListener('touchend', () => { if (quierePeli && conPeli) { quierePeli = false; peli.play().catch(sinPeli); } }, { passive: true }); // con ahorro de batería el teléfono exige que el dedo se levante
     addEventListener('wheel', (e) => { if (fase === 2 || scrollY > 1 || e.ctrlKey || (fase === 0 && e.deltaY <= 0)) return; e.preventDefault(); partir(); }, { passive: false });
-    $('.logo').addEventListener('click', () => { fase = 0; actual = 0; seguir(); }); // vuelve a la portada
+    $('.logo').addEventListener('click', () => { fase = 0; actual = 0; if (conPeli) { peli.pause(); peli.currentTime = 0; } seguir(); }); // vuelve a la portada
   }
 
   /* ── Videos y momentos ── */
@@ -166,7 +184,7 @@
   $('#llevar').addEventListener('click', () => { if (campo.value.trim()) $('#f-nombre').value = campo.value.trim(); if (!$('#f-rubro').value) $('#f-rubro').value = RUBROS[elegido][0]; });
 
   /* ── Cupos y pedido ── */
-  for (let i = 0; i < CUPOS_TOTAL; i++) $('#cupos').append(crear('span', i < CUPOS_LIBRES ? 'cupo' : 'cupo usado', i < CUPOS_LIBRES ? 'Libre' : 'Tomado'));
+  for (let i = 0; i < CUPOS_TOTAL; i++) $('#cupos').append(crear('span', i < CUPOS_TOTAL - CUPOS_LIBRES ? 'cupo usado' : 'cupo', i < CUPOS_TOTAL - CUPOS_LIBRES ? 'Ocupado' : 'Libre'));
   $('#cupos').setAttribute('aria-label', `Quedan ${CUPOS_LIBRES} de ${CUPOS_TOTAL} cupos`);
   document.querySelectorAll('[data-wa]').forEach((a) => { a.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(a.dataset.wa)}`; a.target = '_blank'; a.rel = 'noopener'; });
   // El mensaje se va escribiendo a la vista mientras se completa el formulario (en computador)

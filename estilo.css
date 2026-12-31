@@ -81,7 +81,7 @@ section{padding-block:clamp(72px,9vw,136px)}
 .fondo{position:absolute;inset:0;visibility:hidden;will-change:transform;background:linear-gradient(90deg,#0d102200 30%,#0d1022c7 50%,#0d1022e6),url(escenas/noche.webp) 50%/cover}
 .escenario{position:sticky;top:0;height:var(--larga);overflow:hidden}
 .cine{position:absolute;inset:0;will-change:transform,clip-path;background:var(--noche)}
-.cine img,.cine canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cine img,.cine canvas,.cine video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .intro,.viaje .baja{will-change:opacity}
 .corta{position:absolute;top:0;width:0;height:var(--corta);visibility:hidden}
 .intro{position:absolute;inset:0;border-bottom:calc(var(--larga) - var(--corta)) solid transparent;background-clip:border-box;background-origin:border-box;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:80px var(--lado) 40px;background-image:linear-gradient(90deg,#0d1022f2 0,#0d1022b8 38%,#0d102200 66%)}
@@ -217,7 +217,7 @@ input,textarea{width:100%;min-height:56px;padding:13px 16px;border:2px solid var
 .cupo{flex:1;margin-top:42px;position:relative;display:grid;place-items:center;aspect-ratio:2.3;border-radius:8px;border:4px solid #7a3a26;background:#2b130d;color:#fff6dc;font-weight:900;font-stretch:112%;font-size:clamp(19px,3.2vw,46px);text-transform:uppercase;text-shadow:0 0 .1em #7dff8a,0 0 .4em #35d04a,0 0 .9em #1fa836}
 .cupo::before{content:"";position:absolute;bottom:calc(100% + 4px);left:max(22%,50% - 60px);right:max(22%,50% - 60px);height:38px;background:linear-gradient(to top right,#0000 calc(50% - 2px),#fff calc(50% - 1.5px) calc(50% + 1.5px),#0000 calc(50% + 2px)) 0 0/50% 100% no-repeat,linear-gradient(to top left,#0000 calc(50% - 2px),#fff calc(50% - 1.5px) calc(50% + 1.5px),#0000 calc(50% + 2px)) 100% 0/50% 100% no-repeat}
 .cupo:nth-child(odd){rotate:-1.5deg;transform-origin:50% -42px}.cupo:nth-child(even){rotate:1.2deg;transform-origin:50% -42px}
-.cupo.usado{color:#9a8176;text-shadow:none}
+.cupo.usado{color:#b39a8e;text-shadow:none;font-size:clamp(14px,2.5vw,36px)}
 .trato{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 6vw;align-items:start}
 .trato p:not(.monto){font-size:19px;max-width:32em}
 .trato .btn{margin-top:22px}
